@@ -54,7 +54,8 @@ h2 {
 }
 
 h1:focus,
-h2:focus {
+h2:focus,
+main:focus {
   outline: none;
 }
 
@@ -240,4 +241,48 @@ td {
 
 tbody th {
   font-weight: 400;
+}
+
+a,
+.link {
+  color: var(--accent);
+}
+
+.notice {
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.notice h2,
+.notice p {
+  margin: 0 0 0.5rem;
+}
+
+.notice .button {
+  flex: 1;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: 2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+footer a,
+.link {
+  padding: 0.6rem 0;
+}
+
+.link {
+  font: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
