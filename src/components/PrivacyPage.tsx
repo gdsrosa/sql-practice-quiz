@@ -43,7 +43,7 @@ export function PrivacyPage() {
 
       <h2>Where it is stored</h2>
       <p>
-        In a Supabase database in Frankfurt, Germany. Copies may be exported to the site owner's computer for analysis.
+        In a Supabase database in Ireland (EU). Copies may be exported to the site owner's computer for analysis.
       </p>
 
       <h2>How long it is kept</h2>
