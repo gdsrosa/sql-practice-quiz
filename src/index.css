@@ -286,3 +286,7 @@ footer a,
   border: 0;
   cursor: pointer;
 }
+
+.visitor-id {
+  overflow-wrap: anywhere;
+}

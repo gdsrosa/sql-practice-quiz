@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { score, scoreByTopic, type Answer } from '../quiz/quiz.ts'
 import { shareScore } from '../quiz/share.ts'
+import { trackShare } from '../tracking/quizTracking.ts'
 import { TOPIC_LABELS } from '../quiz/types.ts'
 
 export function ResultsScreen({ answers, onRetry }: { answers: readonly Answer[]; onRetry: () => void }) {
@@ -19,6 +20,7 @@ export function ResultsScreen({ answers, onRetry }: { answers: readonly Answer[]
     sharing.current = false
     if (result.status === 'failed') setMessage("Your browser couldn't share or copy the result.")
     if (result.status === 'shared') {
+      trackShare(result.method, total)
       setMessage(result.method === 'clipboard' ? 'Result copied to your clipboard.' : 'Result shared.')
     }
   }

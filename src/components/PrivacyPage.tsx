@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { useConsent } from '../consent/consent.ts'
+import { getVisitorId } from '../tracking/identity.ts'
 
 export function PrivacyPage() {
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const visitorId = useConsent() === 'accepted' ? getVisitorId() : null
   useEffect(() => headingRef.current?.focus(), [])
 
   return (
@@ -44,7 +47,7 @@ export function PrivacyPage() {
       </p>
 
       <h2>How long it is kept</h2>
-      <p>[RETENTION PERIOD]. This applies to the database and to any exported copies.</p>
+      <p>For up to 1 year after it is recorded. This applies to the database and to any exported copies.</p>
 
       <h2>What stays in your browser</h2>
       <p>
@@ -55,11 +58,23 @@ export function PrivacyPage() {
       <h2>Changing your mind</h2>
       <p>
         Use “Change tracking choice” at the bottom of any page. Declining stops recording and deletes the IDs and any
-        waiting activity from your browser. It does not delete activity that was already sent.
+        waiting activity from your browser. It does not delete activity that was already sent. To
+        have that deleted too, copy your visitor ID from the section below before you decline.
       </p>
 
       <h2>Contact</h2>
-      <p>For questions or requests about your data, contact [YOUR NAME] at [YOUR EMAIL].</p>
+      <p>
+        For questions or requests about your data, contact Gabriel Rosa at{' '}
+        <a href="mailto:gabrieldsrosa1@icloud.com">gabrieldsrosa1@icloud.com</a>. Include your visitor ID, because it is
+        the only way to find your activity.
+      </p>
+      {visitorId ? (
+        <p>
+          Your visitor ID: <code className="visitor-id">{visitorId}</code>
+        </p>
+      ) : (
+        <p>You don't have a visitor ID. One is created when you accept and then start a quiz.</p>
+      )}
 
       <p>
         <a href="#/">Back to the quiz</a>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ConsentNotice } from './components/ConsentNotice.tsx'
+import { DownloadEvents } from './components/DownloadEvents.tsx'
 import { PrivacyPage } from './components/PrivacyPage.tsx'
 import { QuestionScreen } from './components/QuestionScreen.tsx'
 import { ResultsScreen } from './components/ResultsScreen.tsx'
@@ -7,6 +8,7 @@ import { StartScreen } from './components/StartScreen.tsx'
 import { setConsent, useConsent, type ConsentChoice } from './consent/consent.ts'
 import { currentQuestion } from './quiz/quiz.ts'
 import { useQuiz } from './quiz/useQuiz.ts'
+import { getSupabaseConfig } from './tracking/supabase.ts'
 import { useHashRoute } from './useHashRoute.ts'
 
 export function App() {
@@ -74,6 +76,7 @@ export function App() {
         <button type="button" className="link" ref={changeChoiceRef} onClick={reopenNotice}>
           Change tracking choice
         </button>
+        {import.meta.env.DEV && !getSupabaseConfig() && <DownloadEvents />}
         <span role="status">{savedMessage}</span>
       </footer>
     </div>
