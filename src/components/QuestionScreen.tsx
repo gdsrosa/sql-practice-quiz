@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Answer } from '../quiz/quiz.ts'
 import { TOPIC_LABELS, type OptionId, type Question } from '../quiz/types.ts'
+import { highlightSql } from './highlightSql.ts'
 
 interface Props {
   question: Question
@@ -115,7 +116,17 @@ function CodeBlock({ label, code }: { label: string; code: string }) {
       <figcaption>{label}</figcaption>
       {/* Focusable so keyboard users can scroll long lines. */}
       <pre tabIndex={0} aria-label={label}>
-        <code>{code}</code>
+        <code>
+          {highlightSql(code).map((token, index) =>
+            token.kind === 'plain' ? (
+              token.text
+            ) : (
+              <span key={index} className={`sql-${token.kind}`}>
+                {token.text}
+              </span>
+            ),
+          )}
+        </code>
       </pre>
     </figure>
   )

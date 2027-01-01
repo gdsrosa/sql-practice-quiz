@@ -11,6 +11,8 @@
   --bad-bg: #fcebea;
   --bad: #a3231c;
   --code-bg: #eceff3;
+  --sql-function: #6b2fa0;
+  --sql-number: #8a3b00;
 
   color-scheme: light;
   font-family: system-ui, sans-serif;
@@ -101,6 +103,27 @@ code,
 .code {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.9rem;
+}
+
+.sql-keyword {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sql-function {
+  color: var(--sql-function);
+}
+
+.sql-string {
+  color: var(--good);
+}
+
+.sql-number {
+  color: var(--sql-number);
+}
+
+.sql-comment {
+  color: var(--muted);
 }
 
 fieldset {
