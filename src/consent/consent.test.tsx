@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { answerAll, questionOnScreen, radio, setup } from '../test/quizHelpers.tsx'
-import { getConsent, setConsent, TRACKING_KEY_PREFIX } from './consent.ts'
+import { CHOICE_LASTS_MS, clearExpiredConsent, getConsent, setConsent, TRACKING_KEY_PREFIX } from './consent.ts'
 
 const fetchMock = vi.fn()
 
@@ -36,7 +36,8 @@ describe('consent notice', () => {
     await user.click(button('Start quiz'))
     await answerAll(user)
     expect(screen.getByRole('heading', { name: 'You scored 15 out of 15' })).toBeInTheDocument()
-    expect(Object.entries(localStorage)).toEqual([['sqlquiz.consent', 'declined']])
+    expect(Object.keys(localStorage)).toEqual(['sqlquiz.consent'])
+    expect(getConsent()).toBe('declined')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -60,16 +61,15 @@ describe('consent notice', () => {
 
     expect(notice()).not.toBeInTheDocument()
     expect(button('Change tracking choice')).toHaveFocus()
-    expect(Object.entries(localStorage).sort()).toEqual([
-      ['another-app', 'keep'],
-      ['sqlquiz.consent', 'declined'],
-    ])
+    expect(Object.keys(localStorage).sort()).toEqual(['another-app', 'sqlquiz.consent'])
+    expect(getConsent()).toBe('declined')
   })
 
   it('follows a choice made in another tab', () => {
     setup()
     act(() => {
-      localStorage.setItem('sqlquiz.consent', 'declined')
+      const saved = { choice: 'declined', notice_version: 2, chosen_at: Date.now() }
+      localStorage.setItem('sqlquiz.consent', JSON.stringify(saved))
       window.dispatchEvent(new StorageEvent('storage', { key: 'sqlquiz.consent' }))
     })
     expect(notice()).not.toBeInTheDocument()
@@ -106,9 +106,56 @@ describe('information given before and after the choice', () => {
 })
 
 describe('consent storage', () => {
-  it('treats an unknown stored value as no choice', () => {
-    localStorage.setItem('sqlquiz.consent', 'maybe')
+  it.each([
+    'maybe',
+    '{}',
+    'null',
+    // Saved before choices had a date.
+    'accepted',
+    'declined',
+    JSON.stringify({ choice: 'maybe', notice_version: 2, chosen_at: Date.now() }),
+    JSON.stringify({ choice: 'accepted', notice_version: 1, chosen_at: Date.now() }),
+    JSON.stringify({ choice: 'accepted', notice_version: 2, chosen_at: Date.now() + CHOICE_LASTS_MS }),
+  ])('treats %s as no choice', (value) => {
+    localStorage.setItem('sqlquiz.consent', value)
     expect(getConsent()).toBeNull()
+  })
+
+  it.each(['accepted', 'declined'] as const)('keeps "%s" for 12 months, then asks again', (choice) => {
+    const chosenAt = Date.now()
+    setConsent(choice)
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(chosenAt + CHOICE_LASTS_MS - 1)
+    expect(getConsent()).toBe(choice)
+    clock.mockReturnValue(chosenAt + CHOICE_LASTS_MS)
+    expect(getConsent()).toBeNull()
+    setup()
+    expect(notice()).toBeInTheDocument()
+  })
+
+  it('deletes ids and events on the next visit once a choice is no longer valid', () => {
+    localStorage.setItem('sqlquiz.consent', 'accepted')
+    localStorage.setItem(`${TRACKING_KEY_PREFIX}visitor_id`, 'old')
+    localStorage.setItem(`${TRACKING_KEY_PREFIX}outbox`, '{}')
+    localStorage.setItem('another-app', 'keep')
+    clearExpiredConsent()
+    expect(Object.keys(localStorage)).toEqual(['another-app'])
+  })
+
+  it('leaves a valid choice and its ids alone', () => {
+    setConsent('accepted')
+    localStorage.setItem(`${TRACKING_KEY_PREFIX}visitor_id`, 'current')
+    clearExpiredConsent()
+    setConsent('accepted')
+    expect(localStorage.getItem(`${TRACKING_KEY_PREFIX}visitor_id`)).toBe('current')
+  })
+
+  it('never reuses an old visitor id when someone accepts again in a page left open', () => {
+    const chosenAt = Date.now()
+    setConsent('accepted')
+    localStorage.setItem(`${TRACKING_KEY_PREFIX}visitor_id`, 'old')
+    vi.spyOn(Date, 'now').mockReturnValue(chosenAt + CHOICE_LASTS_MS)
+    setConsent('accepted')
+    expect(Object.keys(localStorage)).toEqual(['sqlquiz.consent'])
   })
 
   it('honours a withdrawal even when the browser refuses to save it', () => {

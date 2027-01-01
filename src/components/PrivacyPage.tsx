@@ -70,8 +70,8 @@ export function PrivacyPage() {
       <p>This site uses your browser's local storage, not cookies. It keeps:</p>
       <ul>
         <li>
-          <strong>Your choice to accept or decline</strong>, so you aren't asked on every visit. This is the only item
-          stored if you decline
+          <strong>Your choice to accept or decline</strong>, and its date, so you aren't asked on every visit. This is
+          the only item stored if you decline
         </li>
         <li>
           <strong>A random visitor ID</strong>, only if you accept and then start a quiz
@@ -84,8 +84,9 @@ export function PrivacyPage() {
         </li>
       </ul>
       <p>
-        The last three are deleted when you decline. Otherwise they stay until you clear this site's data in your
-        browser settings, which also removes your choice.
+        The last three are deleted when you decline. Your choice lasts 12 months. The first time you visit after that,
+        all four are deleted and you are asked again. The same happens if this notice changes in a way that needs your
+        consent again. You can also delete them yourself by clearing this site's data in your browser settings.
       </p>
 
       <h2>Who else handles data</h2>
@@ -157,7 +158,8 @@ export function PrivacyPage() {
       </p>
       <p>
         Declining doesn't delete activity that was already sent. To have that deleted too, copy your visitor ID from the
-        next section <strong>before</strong> you decline, then email it to me.
+        next section <strong>before</strong> you decline, then email it to me. Keep a note of the ID if you may want to
+        do this later, because you get a new one each time you are asked again and accept.
       </p>
 
       <h2>Your rights</h2>

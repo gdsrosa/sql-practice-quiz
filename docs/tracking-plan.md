@@ -59,7 +59,7 @@ Events are recorded only after the visitor accepts tracking. The types are defin
 | `schema_version` | integer | Currently 1 |
 | `occurred_at` | UTC timestamp | From the visitor's clock, which can be wrong |
 | `received_at` | UTC timestamp | Set by the database. Not in JSONL downloads |
-| `visitor_id` | UUID | Random, one per browser. Created at the first quiz start after accepting, and deleted when consent is withdrawn |
+| `visitor_id` | UUID | Random, one per browser. Created at the first quiz start after accepting, and deleted when consent is withdrawn or expires after 12 months |
 | `session_id` | UUID | Changes after 30 minutes without an event |
 | `attempt_id` | UUID or null | New at each quiz start. All six current events belong to an attempt, so it is never null today |
 | `app_version` | string | Version and commit, such as `0.1.0+1a2b3c4`. Local builds have only the version |
@@ -78,7 +78,7 @@ Events are recorded only after the visitor accepts tracking. The types are defin
 - **Times include time away**, such as switching tabs or reading the privacy page. Use medians or cap long values.
 - **One attempt can span two sessions** if the visitor pauses for 30 minutes. Group by `attempt_id` for quiz analysis.
 - **Accepting partway through a quiz** starts recording at the next attempt, so every attempt begins with `quiz_started`.
-- **A visitor is a browser, not a person.** Someone using two devices, or who withdraws and accepts again, counts as two visitors.
+- **A visitor is a browser, not a person.** Someone using two devices, or who withdraws and accepts again, counts as two visitors. So does someone who accepts again when asked after 12 months, or after the notice changes.
 - **Events can arrive late or not at all.** Unsent events wait in the browser, which keeps at most 1,000 and drops the oldest first.
 
 ## Changing the plan
