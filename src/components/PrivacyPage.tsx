@@ -222,7 +222,7 @@ export function PrivacyPage() {
 }
 
 function Email() {
-  return <a href="mailto:gabrieldsrosa1@icloud.com">gabrieldsrosa1@icloud.com</a>
+  return <a href="mailto:sqlquiz@icloud.com">sqlquiz@icloud.com</a>
 }
 
 /** Opens in a new tab, because leaving the page would lose an unfinished quiz. */
