@@ -11,7 +11,9 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "test:db": "vitest run --config vitest.db.config.ts"
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "data:export": "node --env-file=data/.env scripts/exportEvents.ts",
+    "data:delete-visitor": "node scripts/deleteVisitor.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -53,8 +53,10 @@ The site is static and has no backend of its own. Four choices keep the data rel
 | --- | --- |
 | `npm run dev` | Runs the app locally |
 | `npm run check` | Type check, lint and app tests |
-| `npm run test:db` | Tests the migration in Supabase's Postgres image. Needs Docker |
+| `npm run test:db` | Tests the migration and data scripts in Supabase's Postgres image. Needs Docker |
 | `npm run build` | Builds the site into `dist/` |
+| `npm run data:export` | Exports events from Supabase to `data/raw/` and deletes expired exports |
+| `npm run data:delete-visitor -- VISITOR_ID` | Deletes one visitor's events, after asking you to confirm |
 
 ## Supabase setup
 
@@ -94,6 +96,7 @@ src/consent/     the visitor's tracking choice
 src/tracking/    events, ids, queue and sending
 src/components/  screens, consent notice and privacy page
 supabase/        migration and database tests
+scripts/         event export and visitor deletion
 data/            event exports and analysis
 docs/            tracking plan
 ```

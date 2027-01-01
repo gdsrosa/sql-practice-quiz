@@ -2,12 +2,14 @@
 // Runs the migration in Supabase's own Postgres image, with the same API layer (PostgREST) in front.
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { DuckDBInstance } from '@duckdb/node-api'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { deleteVisitor, findVisitor, parseVisitorId, type Query } from '../../scripts/deleteVisitor.ts'
+import { sqlText, withDuckDb } from '../../scripts/eventFiles.ts'
+import { exportEvents } from '../../scripts/exportEvents.ts'
 import type { EventRecord } from '../../src/tracking/events.ts'
 import { sendEvents } from '../../src/tracking/supabase.ts'
 
@@ -225,37 +227,115 @@ describe('the public role', () => {
   })
 })
 
-describe('the analyst role', () => {
-  it('can export events to Parquet with DuckDB', async () => {
-    const events = oneOfEach()
-    await send(events)
-    const folder = await mkdtemp(join(tmpdir(), 'sql-quiz-'))
-    const instance = await DuckDBInstance.create(':memory:')
-    const connection = await instance.connect()
-    try {
-      const file = join(folder, 'events.parquet')
-      await connection.run('INSTALL postgres; LOAD postgres;')
-      // Connection details come from the environment, as in data/README.md.
-      Object.assign(process.env, {
-        PGHOST: '127.0.0.1',
-        PGPORT: dbPort,
-        PGDATABASE: 'postgres',
-        PGUSER: 'analyst',
-        PGPASSWORD: PASSWORD,
-      })
-      await connection.run(`ATTACH '' AS quiz (TYPE postgres, READ_ONLY)`)
-      await connection.run(`COPY (FROM quiz.public.events ORDER BY occurred_at) TO '${file}'`)
-      const reader = await connection.runAndReadAll(
-        `SELECT count(*)::INTEGER, max(properties->>'time_to_answer_ms') FROM '${file}'`,
-      )
-      expect(reader.getRows()).toEqual([[6, '1234']])
-    } finally {
-      connection.closeSync()
-      instance.closeSync()
-      await rm(folder, { recursive: true })
-    }
-  }, 60_000)
+/** Connection details for the export script, as data/.env provides them. */
+function useAnalystLogin() {
+  const login = { PGHOST: '127.0.0.1', PGPORT: dbPort, PGDATABASE: 'postgres', PGUSER: 'analyst', PGPASSWORD: PASSWORD }
+  Object.assign(process.env, login)
+}
 
+const readParquet = (file: string, sql: string) =>
+  withDuckDb(async (connection) => (await connection.runAndReadAll(sql.replace('FILE', sqlText(file)))).getRows())
+
+let folder = ''
+beforeEach(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'sql-quiz-'))
+})
+afterEach(() => rm(folder, { recursive: true }))
+
+describe('the export script', () => {
+  const YEAR_OLD = `received_at = now() - interval '1 year 1 hour'`
+
+  it('writes every event to a new Parquet file', async () => {
+    useAnalystLogin()
+    await send(oneOfEach())
+    const result = await exportEvents(folder, new Date('2030-01-31T10:00:00Z'))
+    expect(result).toEqual({
+      file: join(folder, 'events_2030-01-31_100000.parquet'),
+      events: 6,
+      deleted: [],
+      unreadable: [],
+    })
+    expect(
+      await readParquet(result.file, `SELECT count(*)::INTEGER, max(properties->>'time_to_answer_ms') FROM FILE`),
+    ).toEqual([[6, '1234']])
+    expect(await readdir(folder)).toEqual(['events_2030-01-31_100000.parquet'])
+  })
+
+  it('deletes only export files that hold events over a year old', async () => {
+    useAnalystLogin()
+    await send([hint(), hint()])
+    const recent = await exportEvents(folder, new Date('2030-01-01T10:00:00Z'))
+    const old = join(folder, 'events_2029-01-01.parquet')
+    await withDuckDb((connection) =>
+      connection.run(
+        `COPY (SELECT * REPLACE (CASE WHEN row_number() OVER () = 1 THEN now() - INTERVAL 366 DAY ELSE received_at END AS received_at)
+          FROM ${sqlText(recent.file)}) TO ${sqlText(old)}`,
+      ),
+    )
+    await Promise.all(['notes.txt', 'events_dev.jsonl'].map((name) => writeFile(join(folder, name), 'keep')))
+    await writeFile(join(folder, 'events_2028-01-01.parquet'), 'damaged')
+
+    const result = await exportEvents(folder, new Date('2030-01-08T10:00:00Z'))
+    expect(result.deleted).toEqual([old])
+    expect(result.unreadable).toEqual([join(folder, 'events_2028-01-01.parquet')])
+    expect((await readdir(folder)).sort()).toEqual([
+      'events_2028-01-01.parquet',
+      'events_2030-01-01_100000.parquet',
+      'events_2030-01-08_100000.parquet',
+      'events_dev.jsonl',
+      'notes.txt',
+    ])
+  })
+
+  it('leaves out events over a year old that the daily job has not deleted yet', async () => {
+    useAnalystLogin()
+    await send([hint(), hint()])
+    await sql(`update public.events set ${YEAR_OLD} where event_id = (select event_id from public.events limit 1)`)
+    expect((await exportEvents(folder, new Date())).events).toBe(1)
+  })
+
+  it('deletes nothing when the export fails', async () => {
+    useAnalystLogin()
+    process.env.PGPASSWORD = 'wrong'
+    await writeFile(join(folder, 'events_2029-01-01.parquet'), 'old')
+    await expect(exportEvents(folder, new Date())).rejects.toThrow()
+    expect(await readdir(folder)).toEqual(['events_2029-01-01.parquet'])
+  })
+})
+
+describe('the visitor deletion script', () => {
+  const query: Query = async (statement, { write }) => {
+    const mode = write ? 'read write' : 'read only'
+    const wrapped = `set transaction ${mode}; with q as (${statement}) select coalesce(json_agg(q), '[]') from q`
+    return JSON.parse(await sql(wrapped)) as Record<string, unknown>[]
+  }
+
+  it('removes one visitor from the database and every export file, and nobody else', async () => {
+    useAnalystLogin()
+    const [mine, other] = [hint(), hint()]
+    await send([mine, other])
+    const first = await exportEvents(folder, new Date('2030-01-01T10:00:00Z'))
+    const second = await exportEvents(folder, new Date('2030-01-08T10:00:00Z'))
+
+    expect(await findVisitor(mine.visitor_id, query, folder)).toEqual({
+      inDatabase: 1,
+      files: [first, second].map(({ file }) => ({ file, events: 1 })),
+    })
+    await deleteVisitor(mine.visitor_id, query, folder)
+
+    expect(await sql('select visitor_id from public.events')).toBe(other.visitor_id)
+    for (const { file } of [first, second]) {
+      expect(await readParquet(file, 'SELECT visitor_id::VARCHAR FROM FILE')).toEqual([[other.visitor_id]])
+    }
+    expect(await readdir(folder)).toHaveLength(2)
+  })
+
+  it.each([undefined, '', '%', "' or true --", '123e4567'])('refuses %s as a visitor ID', (value) => {
+    expect(() => parseVisitorId(value)).toThrow('full visitor ID')
+  })
+})
+
+describe('the analyst role', () => {
   it('cannot change events, even with read-only mode turned off', async () => {
     await send([hint()])
     for (const statement of ['delete from public.events', 'update public.events set is_test = false']) {
