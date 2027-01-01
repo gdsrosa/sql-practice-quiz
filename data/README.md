@@ -34,6 +34,18 @@ WHERE NOT is_test
 GROUP BY event_name;
 ```
 
+`properties` is exported as JSON text. Read one value with `->>` and give it a type:
+
+```sql
+SELECT
+  properties->>'question_id' AS question_id,
+  avg((properties->>'is_correct')::BOOLEAN::INTEGER) AS share_correct,
+  median((properties->>'time_to_answer_ms')::INTEGER) AS median_ms
+FROM 'data/raw/events_2027-01-31.parquet'
+WHERE event_name = 'question_answered' AND NOT is_test
+GROUP BY question_id;
+```
+
 ## Deleting old data
 
 The privacy page promises that events are deleted after 1 year. A daily job does this in the database, but not here:
