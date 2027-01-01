@@ -65,7 +65,7 @@ Events are recorded only after the visitor accepts tracking. The types are defin
 | `app_version` | string | Version and commit, such as `0.1.0+1a2b3c4`. Local builds have only the version |
 | `device_type` | string | `mobile`, `tablet` or `desktop`, from the touch screen and its size |
 | `referrer_domain` | string or null | Domain of the page that linked here. Null for direct visits and links within the site |
-| `utm_source` | string or null | From the page address, in lowercase. Null unless it is up to 50 letters, numbers, dots, hyphens or underscores |
+| `utm_source` | string or null | From the page address, in lowercase. Null unless it is up to 50 letters, numbers, dots, hyphens or underscores. `share` means the visitor opened a link shared from the results screen |
 | `is_test` | boolean | True in development or with `?test=1` |
 | `properties` | JSON object | Specific to the event, up to 2 KB |
 

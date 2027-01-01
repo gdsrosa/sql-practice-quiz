@@ -1,10 +1,11 @@
+import { buildShareUrl } from './sharedScore.ts'
+
 export type ShareMethod = 'web_share' | 'clipboard'
 export type ShareResult = { status: 'shared'; method: ShareMethod } | { status: 'cancelled' } | { status: 'failed' }
 
 export async function shareScore(score: number, total: number): Promise<ShareResult> {
-  const text = `I scored ${score} out of ${total} on the SQL Practice Quiz.`
-  // Leave out the query string and hash so campaign and test flags are not passed on.
-  const url = window.location.origin + window.location.pathname
+  const text = `I scored ${score} out of ${total} on the SQL Practice Quiz. Can you beat it?`
+  const url = buildShareUrl(score)
 
   if (typeof navigator.share === 'function') {
     try {

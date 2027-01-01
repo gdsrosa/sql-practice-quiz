@@ -7,6 +7,7 @@ import { ResultsScreen } from './components/ResultsScreen.tsx'
 import { StartScreen } from './components/StartScreen.tsx'
 import { setConsent, useConsent, type ConsentChoice } from './consent/consent.ts'
 import { currentQuestion } from './quiz/quiz.ts'
+import { useSharedScore } from './quiz/sharedScore.ts'
 import { useQuiz } from './quiz/useQuiz.ts'
 import { getSupabaseConfig } from './tracking/supabase.ts'
 import { useHashRoute } from './useHashRoute.ts'
@@ -15,6 +16,7 @@ export function App() {
   const { state, start, showHint, answer, next } = useQuiz()
   const consent = useConsent()
   const route = useHashRoute()
+  const friendScore = useSharedScore()
   const [reopened, setReopened] = useState(false)
   const [savedMessage, setSavedMessage] = useState('')
   const mainRef = useRef<HTMLElement>(null)
@@ -54,7 +56,7 @@ export function App() {
         {route === 'privacy' && <PrivacyPage />}
         {/* Hidden rather than removed, so reading the privacy page keeps an unfinished answer. */}
         <div hidden={route === 'privacy'}>
-          {state.screen === 'start' && <StartScreen onStart={start} />}
+          {state.screen === 'start' && <StartScreen friendScore={friendScore} onStart={start} />}
           {(state.screen === 'question' || state.screen === 'feedback') && (
             <QuestionScreen
               key={currentQuestion(state).id}
