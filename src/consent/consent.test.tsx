@@ -10,7 +10,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
 })
 
-const notice = () => screen.queryByRole('region', { name: /Can we record/ })
+const notice = () => screen.queryByRole('region', { name: /Can I record/ })
 const button = (name: string) => screen.getByRole('button', { name })
 
 describe('consent notice', () => {
@@ -54,7 +54,7 @@ describe('consent notice', () => {
     const user = setup()
 
     await user.click(button('Change tracking choice'))
-    expect(screen.getByRole('heading', { name: /Can we record/ })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: /Can I record/ })).toHaveFocus()
     expect(within(notice() as HTMLElement).getByText('Accepted')).toBeInTheDocument()
     await user.click(button('Decline'))
 
@@ -73,6 +73,35 @@ describe('consent notice', () => {
       window.dispatchEvent(new StorageEvent('storage', { key: 'sqlquiz.consent' }))
     })
     expect(notice()).not.toBeInTheDocument()
+  })
+})
+
+describe('information given before and after the choice', () => {
+  it('tells people who, why and how to change their mind before they accept', () => {
+    setup()
+    expect(notice()).toHaveTextContent(/Gabriel Rosa.*too hard or unclear.*change your mind at any time.*under 16/)
+  })
+
+  it('has a privacy page covering each item in GDPR Article 13 that applies', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('link', { name: 'Privacy' }))
+    for (const name of [
+      'Who is responsible',
+      'What is collected if you accept',
+      'Why it is collected, and the legal basis',
+      'Who else handles data',
+      'Where it is stored',
+      'How long it is kept',
+      'Changing your mind',
+      'Your rights',
+    ]) {
+      expect(await screen.findByRole('heading', { name })).toBeVisible()
+    }
+    const page = screen.getByRole('article')
+    for (const text of ['standard contractual clauses', 'automated decisions', 'You don\'t have to give it']) {
+      expect(page).toHaveTextContent(text)
+    }
+    expect(screen.getByRole('link', { name: /list of authorities/ })).toHaveAttribute('target', '_blank')
   })
 })
 

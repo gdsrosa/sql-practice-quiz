@@ -18,11 +18,16 @@ export function ConsentNotice({ current, takeFocus, onChoose }: Props) {
   return (
     <section className="notice" aria-labelledby="consent-heading">
       <h2 id="consent-heading" ref={headingRef} tabIndex={-1}>
-        Can we record how you use this quiz?
+        Can I record how you use this quiz?
       </h2>
       <p>
-        If you accept, we record your quiz activity, such as the answers you choose, with a random visitor ID. We don't
-        ask for your name or email. The quiz works the same if you decline. <a href="#/privacy">Read the privacy page</a>
+        I'm Gabriel Rosa, and I run this quiz. If you accept, I record your quiz activity, such as the answers you
+        choose, with a random visitor ID. I use it to find questions that are too hard or unclear, to see where people
+        stop, and to practise data analysis.
+      </p>
+      <p>
+        The quiz works the same if you decline, and you can change your mind at any time at the bottom of the page. If
+        you are under 16, please decline. <a href="#/privacy">Read the privacy page</a>
       </p>
       {current && (
         <p>
