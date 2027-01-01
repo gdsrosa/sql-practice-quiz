@@ -21,7 +21,7 @@ export function ConsentNotice({ current, takeFocus, onChoose }: Props) {
         Can I record how you use this quiz?
       </h2>
       <p>
-        I'm Gabriel Rosa, and I run this quiz. If you accept, I record your quiz activity, such as the answers you
+        I'm Gabriel, and I run this quiz. If you accept, I record your quiz activity, such as the answers you
         choose, with a random visitor ID. I use it to find questions that are too hard or unclear, to see where people
         stop, and to practise data analysis.
       </p>

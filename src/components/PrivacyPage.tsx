@@ -27,7 +27,7 @@ export function PrivacyPage() {
 
       <h2>Who is responsible</h2>
       <p>
-        I'm Gabriel Rosa. I run this quiz as a personal project, and I'm responsible for your data (the “controller” in
+        I'm Gabriel. I run this quiz as a personal project, and I'm responsible for your data (the “controller” in
         data protection law). You can contact me at <Email />.
       </p>
 

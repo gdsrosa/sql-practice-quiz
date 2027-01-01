@@ -79,7 +79,7 @@ describe('consent notice', () => {
 describe('information given before and after the choice', () => {
   it('tells people who, why and how to change their mind before they accept', () => {
     setup()
-    expect(notice()).toHaveTextContent(/Gabriel Rosa.*too hard or unclear.*change your mind at any time.*under 16/)
+    expect(notice()).toHaveTextContent(/Gabriel.*too hard or unclear.*change your mind at any time.*under 16/)
   })
 
   it('has a privacy page covering each item in GDPR Article 13 that applies', async () => {
